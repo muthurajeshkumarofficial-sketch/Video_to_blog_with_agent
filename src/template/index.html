@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YT Blog Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand: #5046e5;
+      --brand-dark: #3d35c4;
+      --brand-light: #ede9fe;
+      --bg: #f5f4ff;
+      --surface: #ffffff;
+      --surface2: #f9f8ff;
+      --border: #e4e2fb;
+      --text: #1a1825;
+      --muted: #6b6880;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --radius: 14px;
+      --shadow: 0 2px 16px rgba(80,70,229,0.10);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      padding: 0 0 60px;
+    }
+
+    /* Hero Header */
+    .hero {
+      background: linear-gradient(135deg, #5046e5 0%, #7c3aed 100%);
+      padding: 48px 24px 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Ccircle cx='30' cy='30' r='1.5' fill='rgba(255,255,255,0.08)'/%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 13px;
+      color: #fff;
+      margin-bottom: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .hero h1 {
+      font-size: 40px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -1px;
+      line-height: 1.15;
+    }
+    .hero h1 span {
+      color: #c4b5fd;
+    }
+    .hero p {
+      color: rgba(255,255,255,0.75);
+      font-size: 16px;
+      margin-top: 10px;
+    }
+
+    /* Main card */
+    .main-card {
+      max-width: 760px;
+      margin: -28px auto 0;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+      border: 1px solid var(--border);
+    }
+
+    /* URL Input */
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .url-wrap {
+      flex: 1;
+      position: relative;
+    }
+    .url-wrap .yt-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #ff0000;
+      font-size: 20px;
+    }
+    #url-input {
+      width: 100%;
+      height: 50px;
+      padding: 0 16px 0 44px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface2);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    #url-input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(80,70,229,0.12);
+      background: #fff;
+    }
+    #url-input::placeholder { color: #b0aec8; }
+
+    /* Generate button */
+    #generate-btn {
+      height: 50px;
+      padding: 0 24px;
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 14px rgba(80,70,229,0.35);
+      white-space: nowrap;
+    }
+    #generate-btn:hover:not(:disabled) {
+      background: var(--brand-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(80,70,229,0.4);
+    }
+    #generate-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    #generate-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    #generate-btn .btn-icon {
+      display: flex;
+      align-items: center;
+    }
+    #generate-btn .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Progress steps */
+    #progress {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .progress-step {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      background: var(--surface2);
+      transition: all 0.3s ease;
+    }
+    .progress-step.active {
+      border-color: var(--brand);
+      color: var(--brand);
+      background: var(--brand-light);
+      animation: pulse-border 1.4s ease-in-out infinite;
+    }
+    .progress-step.done {
+      border-color: #a7f3d0;
+      color: var(--success);
+      background: var(--success-bg);
+      animation: none;
+    }
+    .step-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .progress-step.active .step-dot {
+      animation: blink 1s ease-in-out infinite;
+    }
+    .progress-step.done .step-dot {
+      display: none;
+    }
+    .step-check {
+      display: none;
+      font-size: 14px;
+    }
+    .progress-step.done .step-check {
+      display: inline;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(80,70,229,0.3); }
+      50% { box-shadow: 0 0 0 4px rgba(80,70,229,0.12); }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Status */
+    #status {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 14px;
+      min-height: 20px;
+      transition: all 0.3s;
+    }
+
+    /* Blog output */
+    #blog-output {
+      display: none;
+      margin-top: 28px;
+      animation: slideUp 0.4s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #title-display {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      line-height: 1.25;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    /* TTS Controls */
+    #tts-controls {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding: 14px 16px;
+      background: var(--brand-light);
+      border-radius: var(--radius);
+      border: 1.5px solid #c4b5fd;
+      align-items: center;
+    }
+    .tts-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand);
+      margin-right: 4px;
+    }
+    .tts-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--brand);
+      background: #fff;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .tts-btn:hover {
+      background: var(--brand);
+      color: #fff;
+    }
+    .tts-btn.active {
+      background: var(--brand);
+      color: #fff;
+    }
+    .tts-speed {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tts-speed label {
+      font-size: 12px;
+      color: var(--brand);
+      font-weight: 500;
+    }
+    #tts-speed-range {
+      width: 80px;
+      accent-color: var(--brand);
+    }
+    #tts-speed-val {
+      font-size: 12px;
+      color: var(--brand);
+      font-weight: 600;
+      min-width: 28px;
+    }
+
+    /* Voice picker */
+    .voice-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding-top: 10px;
+      border-top: 1px solid #ddd6fe;
+      margin-top: 6px;
+    }
+    .voice-row label { font-size: 12px; color: var(--brand); font-weight: 500; }
+    #voice-select {
+      flex: 1;
+      padding: 5px 10px;
+      border: 1.5px solid var(--brand);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--brand);
+      background: #fff;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Blog content */
+    #blog-content {
+      font-size: 16px;
+      line-height: 1.8;
+      color: #2d2a3e;
+      white-space: pre-wrap;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 24px;
+      border: 1px solid var(--border);
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 28px 0;
+    }
+
+    /* Feedback section */
+    #feedback-section {
+      display: none;
+      animation: slideUp 0.3s ease;
+    }
+    .feedback-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .feedback-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    #feedback-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface2);
+      resize: vertical;
+      min-height: 80px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    #feedback-input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(80,70,229,0.12);
+      background: #fff;
+    }
+    #feedback-input::placeholder { color: #b0aec8; }
+    #regen-btn {
+      margin-top: 10px;
+      height: 46px;
+      padding: 0 22px;
+      background: transparent;
+      color: var(--brand);
+      border: 2px solid var(--brand);
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    #regen-btn:hover {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a1825;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 999;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 28px; }
+      .input-row { flex-direction: column; }
+      #generate-btn { width: 100%; justify-content: center; }
+      .main-card { padding: 20px 16px; border-radius: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <div class="hero-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      AI-Powered Pipeline
+    </div>
+    <h1>YouTube → <span>Blog Post</span></h1>
+    <p>Paste a link. Get a polished blog in seconds, read aloud.</p>
+  </div>
+
+  <div class="main-card">
+
+    <div class="input-row">
+      <div class="url-wrap">
+        <svg class="yt-icon" viewBox="0 0 24 24" width="20" height="20" fill="#ff0000"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.6 3.6 12 3.6 12 3.6s-7.6 0-9.4.5A3 3 0 0 0 .5 6.2C0 8 0 12 0 12s0 4 .5 5.8a3 3 0 0 0 2.1 2.1C4.4 20.4 12 20.4 12 20.4s7.6 0 9.4-.5a3 3 0 0 0 2.1-2.1C24 16 24 12 24 12s0-4-.5-5.8zM9.75 15.5V8.5l6.5 3.5-6.5 3.5z"/></svg>
+        <input type="url" id="url-input" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+      </div>
+      <button id="generate-btn" onclick="generateBlog()">
+        <span class="btn-icon">
+          <svg id="btn-sparkle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </span>
+        <span class="spinner" id="btn-spinner"></span>
+        <span id="btn-text">Generate</span>
+      </button>
+    </div>
+
+    <div id="status"></div>
+    <div id="progress"></div>
+
+    <div id="blog-output">
+      <div class="divider"></div>
+      <div id="title-display"></div>
+
+      <div id="tts-controls">
+        <span class="tts-label">🔊 Read Aloud</span>
+        <button class="tts-btn" id="play-btn" onclick="startTTS()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Play
+        </button>
+        <button class="tts-btn" onclick="pauseTTS()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          Pause
+        </button>
+        <button class="tts-btn" onclick="stopTTS()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16"/></svg>
+          Stop
+        </button>
+
+        <div class="tts-speed">
+          <label for="tts-speed-range">Speed</label>
+          <input type="range" id="tts-speed-range" min="0.5" max="1.8" step="0.1" value="0.95" oninput="updateSpeed(this.value)">
+          <span id="tts-speed-val">0.95×</span>
+        </div>
+
+        <div class="voice-row">
+          <label for="voice-select">Voice</label>
+          <select id="voice-select" onchange="onVoiceChange()"></select>
+        </div>
+      </div>
+
+      <div id="blog-content"></div>
+    </div>
+
+    <div id="feedback-section">
+      <div class="divider"></div>
+      <div class="feedback-title">Refine the blog</div>
+      <div class="feedback-sub">Tell the AI what to improve and regenerate instantly.</div>
+      <textarea id="feedback-input" placeholder="e.g. Make it more beginner-friendly, add code examples, use a casual tone..."></textarea>
+      <button id="regen-btn" onclick="regenerateWithFeedback()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        Regenerate with Feedback
+      </button>
+    </div>
+
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    let currentBlog = "";
+    let currentTitle = "";
+    let ttsRate = 0.95;
+    let voices = [];
+    let selectedVoice = null;
+
+    const steps = [
+      { id: "fetch_transcript", label: "Fetch transcript" },
+      { id: "summarise", label: "Summarise" },
+      { id: "generate_blog", label: "Write blog" }
+    ];
+
+    function setStatus(msg) {
+      document.getElementById("status").textContent = msg;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function updateProgress(completedNodes, activeNode) {
+      const html = steps.map(s => {
+        const done = completedNodes.includes(s.id);
+        const active = s.id === activeNode && !done;
+        let cls = "progress-step";
+        if (done) cls += " done";
+        else if (active) cls += " active";
+        return `<span class="${cls}">
+          <span class="step-dot"></span>
+          <span class="step-check">✓</span>
+          ${s.label}
+        </span>`;
+      }).join("");
+      document.getElementById("progress").innerHTML = html;
+    }
+
+    function setBtnLoading(loading) {
+      const btn = document.getElementById("generate-btn");
+      const spinner = document.getElementById("btn-spinner");
+      const sparkle = document.getElementById("btn-sparkle");
+      const txt = document.getElementById("btn-text");
+      btn.disabled = loading;
+      spinner.style.display = loading ? "inline-block" : "none";
+      sparkle.style.display = loading ? "none" : "inline";
+      txt.textContent = loading ? "Generating…" : "Generate";
+    }
+
+    async function generateBlog(feedback = "") {
+      const url = document.getElementById("url-input").value.trim();
+      if (!url) { showToast("Please enter a YouTube URL first"); return; }
+
+      setBtnLoading(true);
+      document.getElementById("blog-output").style.display = "none";
+      document.getElementById("feedback-section").style.display = "none";
+      document.getElementById("progress").innerHTML = "";
+      setStatus("Starting agent pipeline…");
+
+      const completedNodes = [];
+
+      try {
+        const response = await fetch("/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, feedback })
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const text = decoder.decode(value);
+          const lines = text.split("\n").filter(l => l.startsWith("data: "));
+
+          for (const line of lines) {
+            const payload = line.replace("data: ", "");
+            if (payload === "[DONE]") {
+              setStatus("✨ Blog is ready!");
+              setBtnLoading(false);
+              updateProgress(steps.map(s => s.id), null);
+              renderBlog();
+              showToast("Blog generated successfully!");
+              return;
+            }
+            try {
+              const { node, data } = JSON.parse(payload);
+              completedNodes.push(node);
+              const nextIdx = steps.findIndex(s => !completedNodes.includes(s.id));
+              const activeNode = nextIdx >= 0 ? steps[nextIdx].id : null;
+              updateProgress(completedNodes, activeNode);
+              setStatus(`Completed: ${node.replace(/_/g, " ")}…`);
+              if (data.title) currentTitle = data.title;
+              if (data.blog) currentBlog = data.blog;
+              if (data.error) {
+                setStatus("Error: " + data.error);
+                setBtnLoading(false);
+                showToast("Error: " + data.error);
+                return;
+              }
+            } catch {}
+          }
+        }
+      } catch (err) {
+        setStatus("Network error. Is the server running?");
+        setBtnLoading(false);
+      }
+    }
+
+    function renderBlog() {
+      document.getElementById("title-display").textContent = currentTitle;
+      document.getElementById("blog-content").textContent = currentBlog;
+      document.getElementById("blog-output").style.display = "block";
+      document.getElementById("tts-controls").style.display = "flex";
+      document.getElementById("feedback-section").style.display = "block";
+      populateVoices();
+    }
+
+    // --- TTS with quality voice selection ---
+
+    function loadVoices() {
+      voices = window.speechSynthesis.getVoices();
+      populateVoices();
+    }
+
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    const PREF_VOICES = [
+      "Google UK English Female",
+      "Google UK English Male",
+      "Google US English",
+      "Microsoft Zira - English (United States)",
+      "Microsoft David - English (United States)",
+      "Samantha",
+      "Karen",
+      "Daniel",
+      "Alex",
+    ];
+
+    function pickBestVoice(voiceList) {
+      for (const name of PREF_VOICES) {
+        const found = voiceList.find(v => v.name === name);
+        if (found) return found;
+      }
+      return voiceList.find(v => v.lang.startsWith("en")) || voiceList[0] || null;
+    }
+
+    function populateVoices() {
+      const sel = document.getElementById("voice-select");
+      voices = window.speechSynthesis.getVoices();
+      const engVoices = voices.filter(v => v.lang.startsWith("en"));
+      sel.innerHTML = "";
+      engVoices.forEach((v, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = v.name;
+        sel.appendChild(opt);
+      });
+      const best = pickBestVoice(engVoices);
+      if (best) {
+        selectedVoice = best;
+        const idx = engVoices.findIndex(v => v.name === best.name);
+        sel.value = idx;
+      }
+    }
+
+    function onVoiceChange() {
+      const sel = document.getElementById("voice-select");
+      const engVoices = voices.filter(v => v.lang.startsWith("en"));
+      selectedVoice = engVoices[parseInt(sel.value)] || null;
+    }
+
+    function updateSpeed(val) {
+      ttsRate = parseFloat(val);
+      document.getElementById("tts-speed-val").textContent = parseFloat(val).toFixed(2) + "×";
+    }
+
+    let utterance = null;
+    function startTTS() {
+      window.speechSynthesis.cancel();
+      utterance = new SpeechSynthesisUtterance(currentTitle + ". " + currentBlog);
+      utterance.rate = ttsRate;
+      utterance.lang = "en-US";
+      utterance.pitch = 1.05;
+      if (selectedVoice) utterance.voice = selectedVoice;
+      utterance.onstart = () => document.getElementById("play-btn").classList.add("active");
+      utterance.onend = () => document.getElementById("play-btn").classList.remove("active");
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function pauseTTS() {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      } else {
+        window.speechSynthesis.pause();
+      }
+    }
+
+    function stopTTS() {
+      window.speechSynthesis.cancel();
+      document.getElementById("play-btn").classList.remove("active");
+    }
+
+    function regenerateWithFeedback() {
+      const feedback = document.getElementById("feedback-input").value.trim();
+      if (!feedback) { showToast("Enter some feedback first"); return; }
+      generateBlog(feedback);
+    }
+
+    // Initialize voices on load
+    if (typeof speechSynthesis !== "undefined") {
+      loadVoices();
+    }
+  </script>
+</body>
+</html>
